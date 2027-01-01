@@ -39,6 +39,16 @@ https://github.com/asafMatityahu/job-search-kit
 
 בטלפון: פותחים את האפליקציה, לוחצים "שיתוף" ואז "הוסף למסך הבית".
 
+**עובדים ב-Claude Code?** שורה אחת:
+
+</div>
+
+```
+/plugin install job-search-kit --marketplace asafMatityahu/job-search-kit
+```
+
+<div dir="rtl">
+
 **אין דף תוספים בחשבון?** אפשר לכתוב בשיחה חדשה: "תוריד את https://github.com/asafMatityahu/job-search-kit ותתקין לי את האפליקציה לפי הקובץ SKILL.md שבתוכו".
 
 ## דברים שאפשר לבקש מ-Claude אחר כך
