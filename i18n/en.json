@@ -31,6 +31,10 @@
   [
    "`${l.length} משרות${f.res?",
    "`${l.length} jobs${f.res?"
+  ],
+  [
+   "${s.only} משרות",
+   "${s.only} jobs"
   ]
  ],
  "keep": [

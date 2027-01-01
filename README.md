@@ -13,7 +13,7 @@ It works for any field and any country, and its interface comes in English and H
 
 | Setup | Overview | Insights |
 |---|---|---|
-| ![Setup](docs/setup.png) | ![Overview](docs/overview.png) | ![Insights](docs/insights.png) |
+| <img src="docs/setup.png" width="260" alt="Setup step asking what work you want"> | <img src="docs/overview.png" width="260" alt="Overview of applications"> | <img src="docs/insights.png" width="260" alt="Insights on skill gaps"> |
 
 *Screens with sample data.*
 
