@@ -4,6 +4,8 @@ import functools
 import http.server
 import io
 import os
+import re
+import shutil
 import threading
 import zipfile
 from pathlib import Path
@@ -37,26 +39,65 @@ window.__answers = {
 """
 
 
+ANSWERS_EN = r"""
+window.__answers = {
+ plan: {directions:[{label:'Accounting',terms:['Buchhalter/in (m/w/d)','Accountant']}],
+  sites:[{name:'StepStone',url:'https://www.stepstone.de/',kind:'board'},{name:'Agentur für Arbeit',url:'https://www.arbeitsagentur.de/jobsuche/',kind:'board'},
+   {name:'Facebook jobs',url:'https://facebook.com/groups/x',kind:'board'},{name:'bad',url:'javascript:alert(1)',kind:'board'},{name:'Again',url:'https://stepstone.de/x',kind:'board'}],
+  companies:[{field:'Retail',why:'large finance teams',items:['Firma A']}],skills:[{n:'DATEV',k:['datev']}],tech:false},
+ bank: {items:[
+  {op:'add',kind:'job',en:'Müller GmbH',roleEn:'Accountant',datesEn:'2021 – present'},
+  {op:'add',kind:'job',en:'Sklep Łódź',roleEn:'Clerk',datesEn:'2018 – 2021'},
+  {op:'add',kind:'achievement',en:'Closed the books for 12 entities in DATEV',tools:['DATEV'],tags:['d1'],job:'Müller GmbH'},
+  {op:'add',kind:'achievement',en:'Cut unpaid invoices by 30%',tags:['d1'],job:'Sklep Łódź'},
+  {op:'add',kind:'skills',labelEn:'Software',en:'DATEV, Excel',tags:['d1']},
+  {op:'add',kind:'education',leadEn:'Accounting certificate',en:'IHK, 2019'}],questions:[]},
+ analysis: {lang:'de',track:'d1',role:'Buchhalter',must:[{t:'DATEV',s:'y',kb:[]}],nice:[],keywords:['DATEV'],strengths:['DATEV'],gaps:[]},
+ cv: (s) => { const id=(k,t)=>Object.keys(s).find(x=>x.startsWith('kb/')&&s[x].kind===k&&JSON.stringify(s[x]).includes(t)).slice(3);
+  return {headline:'Buchhalterin',titleId:'',summary:[{lead:'Abschlüsse',text:'für 12 Gesellschaften in DATEV',src:[id('achievement','12')]}],goal:'Buchhaltung',
+  tr:{[id('job','ller')]:{role:'Buchhalterin',dates:'2021 – heute'},[id('education','IHK')]:{text:'Buchhaltungszertifikat, IHK, 2019'}},
+  labels:{goal:'Ziel:',experience:'Berufserfahrung',projects:'Projekte',skills:'Kenntnisse',education:'Ausbildung'},
+  groups:[{title:'Buchhaltung',bullets:[{text:'Abschlüsse für **12 Gesellschaften** in DATEV',src:[id('achievement','12')]}]}],
+  earlier:[{job:id('job','Sklep'),bullets:[{text:'Offene Rechnungen um 30% gesenkt',src:[id('achievement','30')]}]}],
+  projects:[],skills:[{label:'Software',items:['DATEV','Excel']}],education:[id('education','IHK')],changes:[{what:'a',why:'b'}],coverNote:'Guten Tag, ...',keywordsUsed:['DATEV'],keywordsMissing:[]} },
+};
+"""
+HEB = re.compile("[\u0590-\u05FF]")
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
 @pytest.fixture(scope="module")
-def url():
-    h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(APP))
-    h.log_message = lambda *a: None
+def url(tmp_path_factory):
+    """Both editions, each published the way the skill does it: its page is index.html."""
+    root = tmp_path_factory.mktemp("site")
+    for e in ("he", "en"):
+        shutil.copytree(APP, root / e)
+        (root / e / f"index.{e}.html").rename(root / e / "index.html")
+    h = functools.partial(Quiet, directory=str(root))
     s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
     threading.Thread(target=s.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{s.server_port}/index.html"
+    yield f"http://127.0.0.1:{s.server_port}/he/index.html"
     s.shutdown()
 
 
 @pytest.fixture()
-def page(url):
+def page(url, request):
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.environ.get("CHROME") or None)
-        ctx = b.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        opts = getattr(request, "param", {})
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce", **opts.get("ctx", {}))
+        url = url.replace("/he/", f"/{opts.get('edition', 'he')}/")
         pg = ctx.new_page()
         pg.errors = []
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
         pg.route("**/fonts.g*/**", lambda r: r.abort())
         pg.add_init_script(ANSWERS)
+        if opts.get("edition") == "en":
+            pg.add_init_script(ANSWERS_EN)
         pg.add_init_script((ROOT / "mock_claude.js").read_text(encoding="utf-8"))
         pg.goto(url)
         yield pg
@@ -139,7 +180,9 @@ def test_full_first_run(page):
     s = page.evaluate("window.__store")
     assert s["meta/setup"]["done"] and s["meta/setup"]["freq"] == 2
     assert "cvText" not in s["meta/setup"]["draft"]
-    assert s["meta/profile"]["salary"] == "9000"
+    pr = s["meta/profile"]
+    assert (pr["salary"], pr["currency"], pr["per"], pr["country"], pr["countryName"]) == ("9000", "ILS", "month", "IL", "Israel")
+    assert s["meta/setup"]["edition"] == "he"
     assert s["meta/match"]["min"] == 60
     assert s["kb/c-email"]["he"] == "dana@example.com"
     assert not any("שגוי" in str(v) for v in s.values())
@@ -166,7 +209,7 @@ def test_full_first_run(page):
     page.wait_for_selector("#cvprev .cv-page")
     page.wait_for_function("document.querySelectorAll('#cvchecks .anr').length > 4")
     cv = page.inner_text("#cvwork")
-    assert "דנה לוי" in cv and "מאפיית השחר" in cv and "פקידת משרד" in cv and "מעקב חובות" in cv
+    assert "דנה לוי" in cv and "מאפיית השחר" in cv and "פקידת משרד" in cv and "מעקב חובות" in cv and "סוג 2, לשכת" in cv
     assert page.locator("#cvchecks .rq.n").count() == 0, page.inner_text("#cvchecks")
     shot(page, "9-cv")
     for kind, head in (("pdf", b"%PDF"), ("docx", b"PK")):
@@ -244,3 +287,108 @@ def test_markup_in_data_stays_text(page):
     page.click('#sheet [data-act="srch"]')
     page.wait_for_timeout(200)
     assert page.evaluate("window.__xss") is None
+
+
+EN = {"edition": "en", "ctx": {"locale": "de-DE", "timezone_id": "Europe/Berlin"}}
+
+
+@pytest.mark.parametrize("page", [EN], indirect=True)
+def test_english_edition_in_another_country(page):
+    page.wait_for_selector("#w-name")
+    assert page.evaluate("getComputedStyle(document.body).direction") == "ltr"
+    assert page.locator("#w-nameEn").count() == 0
+    page.fill("#w-name", "Zoë Łącka")
+    page.fill("#w-phone", "+49 30 1234567")
+    shot(page, "en-1")
+    nxt(page)
+    page.fill("#w-cvText", "Accountant at Müller GmbH")
+    nxt(page)
+    page.wait_for_selector("#w-want")
+    assert page.input_value("#w-country") == "DE"  # from the browser's language
+    assert page.input_value("#w-currency") == "EUR"
+    page.select_option("#w-country", "US")
+    assert page.input_value("#w-currency") == "USD"
+    page.select_option("#w-country", "DE")
+    page.fill("#w-want", "Accounting in a mid-size company")
+    page.fill("#w-areas", "Berlin, Potsdam")
+    page.fill("#w-salary", "48000")
+    shot(page, "en-3")
+    nxt(page)
+    page.click('[data-act="wplan"]')
+    page.wait_for_selector("[data-wd]")
+    text = page.inner_text("#app")
+    assert "Buchhalter\n" in text and "StepStone" in text and "Again" not in text and "Facebook" not in text and "bad" not in text
+    shot(page, "en-4")
+    nxt(page)
+    page.click('[data-act="wbank"]')
+    page.wait_for_selector("[data-wi]")
+    nxt(page)
+    page.click('[data-k="freq"][data-v="1"]')
+    nxt(page)
+    page.wait_for_selector(".hero")
+    s = page.evaluate("window.__store")
+    assert "sites/s-drushim" not in s and s["sites/s-linkedin"]["on"]
+    added = [v["name"] for k, v in s.items() if k.startswith("sites/s-w") and v["check"]["v"] == "pending"]
+    assert added == ["StepStone", "Agentur für Arbeit"]  # no social network, script link or repeat
+    pr = s["meta/profile"]
+    assert (pr["countryName"], pr["currency"], pr["per"], pr["language"]) == ("Germany", "EUR", "year", "English")
+    assert (s["meta/setup"]["edition"], s["meta/setup"]["tz"]) == ("en", "Europe/Berlin")
+    page.evaluate("""() => { __put('meta/tasks',{at:1,freq:1,direct:true,terms:['Buchhalter','Accountant']}); __put('meta/lastRun',{at:Date.now(),added:1});
+      __put('jobs/n1',{title:'Buchhalter',company:'Firma B',location:'Berlin, Mitte',status:0,dir:'d1',link:'https://example.com/12345',posted:'01.01.2027',postedN:20270101,createdAt:Date.now(),reqs:[{t:'DATEV',s:'y'},{t:'SAP (advantage)',s:'n'}]}) }""")
+    page.wait_for_selector('.job[data-open="n1"]')
+    assert "100%" in page.inner_text('.job[data-open="n1"]')
+    shot(page, "en-overview")
+    for tab in ("jobs", "sent", "cv", "kb", "insights"):
+        page.click(f'.nb[data-tab="{tab}"]')
+        page.wait_for_timeout(60)
+        assert not HEB.search(page.inner_text("body")), tab
+        shot(page, f"en-{tab}")
+    assert "Berlin" in page.inner_text("#app")
+    page.click('.nb[data-tab="kb"]')
+    page.click('[data-sec="achievement"] summary')
+    page.click('[data-act="kbadd"][data-kind="achievement"]')
+    page.fill("#kf-en", "Trained 3 juniors")
+    page.click('[data-act="kbfsave"]')
+    page.wait_for_function("Object.values(window.__store).some(v => v.en === 'Trained 3 juniors')")
+    page.click('.nb[data-tab="jobs"]')
+    page.click('.job[data-open="n1"] .jt')
+    page.click('[data-act="cvopen"], [data-act="cv"]')
+    page.click('[data-act="cvgo"]')
+    page.wait_for_function("document.querySelectorAll('#cvchecks .anr').length > 4")
+    cv = page.inner_text("#cvwork")
+    for x in ("Zoë Łącka", "Berufserfahrung", "Müller GmbH", "Sklep Łódź", "Ausbildung", "2021 – heute", "Buchhaltungszertifikat"):
+        assert x in cv
+    assert page.locator("#cvchecks .rq.n").count() == 0, page.inner_text("#cvchecks")
+    shot(page, "en-cv")
+    page.click('[data-act="cvdl"][data-v="pdf"]')
+    page.wait_for_function("window.__files.length > 0")
+    assert page.evaluate("window.__files[0].filename").startswith("Zoe_Lacka_CV")
+    raw = base64.b64decode(page.evaluate("window.__files[0].b64"))
+    assert raw.startswith(b"%PDF")
+    if SHOTS:
+        Path(f"{SHOTS}/cv-de.pdf").write_bytes(raw)
+    page.keyboard.press("Escape")
+    page.click('[data-act="settings"]')
+    shot(page, "en-settings")
+    assert not HEB.search(page.inner_text("#sheet"))
+    page.click('#sheet [data-act="srch"]')
+    assert not HEB.search(page.inner_text("#sheet"))
+    page.click('#sheet [data-act="close"]')
+    page.click('[data-act="settings"]')
+    page.click('#sheet [data-act="thr"]')
+    assert not HEB.search(page.inner_text("#sheet"))
+
+
+@pytest.mark.parametrize("page", [{"edition": "en", "ctx": {"locale": "en-US"}}], indirect=True)
+def test_us_letter_page(page):
+    page.wait_for_selector("#w-name")
+    page.evaluate("""() => { __put('meta/setup',{done:true,kit:'1.1.0'}); __put('meta/profile',{country:'US'}); __put('terms/d1',{label:'A',items:['a'],order:1});
+      __put('kb/c-name',{kind:'contact',en:'Jane Smith'}); __put('kb/j-1',{kind:'job',en:'Acme',roleEn:'Clerk',datesEn:'2020 – present'});
+      __put('jobs/n1',{title:'Clerk',company:'B',status:0,dir:'d1',reqs:[{t:'x',s:'y'}]});
+      __put('cvs/n1',{lang:'en',at:1,analysis:{lang:'en',must:[],nice:[]},cv:{headline:'Clerk',groups:[],summary:[]}}) }""")
+    page.wait_for_selector(".hero")
+    page.click('.nb[data-tab="cv"]')
+    page.click('[data-act="cvopen"]')
+    page.wait_for_selector("#cvwork .cv-page.letter")
+    page.click('[data-act="cvdl"][data-v="pdf"]')
+    page.wait_for_function("window.__files.length > 0")

@@ -1,9 +1,9 @@
 {
   "name": "job-search-kit",
-  "version": "1.0.0",
-  "description": "אפליקציה אישית למעקב משרות: חיפוש אוטומטי באתרי משרות בישראל וקורות חיים מותאמים לכל משרה",
+  "version": "1.1.0",
+  "description": "A personal job-search assistant: scheduled job discovery in any country, match scoring, a tailored CV for every job, and application tracking. English and Hebrew.",
   "author": { "name": "asafMatityahu" },
   "homepage": "https://github.com/asafMatityahu/job-search-kit",
   "repository": "https://github.com/asafMatityahu/job-search-kit",
-  "keywords": ["jobs", "cv", "hebrew", "israel"]
+  "keywords": ["jobs", "cv", "resume", "job-search", "hebrew"]
 }

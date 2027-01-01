@@ -1,90 +1,101 @@
-<div dir="rtl">
+English · [עברית](README.he.md)
 
-# מעקב משרות: אפליקציה אישית לחיפוש עבודה, בתוך Claude
+# Job search kit
 
-אפליקציה פרטית שרצה בחשבון ה-Claude שלך. בפתיחה הראשונה ממלאים מי אתם ומה אתם מחפשים, ומשם היא:
+A personal job-search assistant that runs inside your own [Claude](https://claude.ai) account. The first time you open it, you fill in who you are and what you want. From then on it:
 
-- **מחפשת משרות** באתרים בישראל, עד שלוש פעמים ביום, גם כשהמחשב כבוי
-- **בודקת התאמה** של כל משרה מול הניסיון שלכם, לפי דרישות החובה
-- **כותבת קורות חיים מותאמים** לכל משרה, ב-PDF וב-Word, רק מעובדות שאישרתם
-- **עוקבת** אחרי הגשות, תשובות וראיונות, ומראה מה חוזר במודעות וחסר לכם
+- **Finds jobs** on job sites in your country, up to three times a day, even when your computer is off
+- **Scores every job** against your real experience, by the posting's must-haves
+- **Writes a tailored CV** for each match, in the language of the posting, as PDF and Word, only from facts you approved
+- **Tracks** applications, answers and interviews, and shows which skills keep coming up that you don't have
 
-היא מתאימה לכל תחום, לא רק להייטק. היא אף פעם לא מגישה מועמדות בשמכם ולא פונה לאף אחד.
+It works for any field and any country, and its interface comes in English and Hebrew. It never applies or contacts anyone for you.
 
-## מה צריך
+| Setup | Overview | Insights |
+|---|---|---|
+| ![Setup](docs/setup.png) | ![Overview](docs/overview.png) | ![Insights](docs/insights.png) |
 
-חשבון Claude בתשלום (Pro ומעלה). תוספים ומשימות מתוזמנות לא זמינים במסלול החינמי. כל ריצה משתמשת במכסת השימוש שלכם, ולכן ב-Pro כדאי להתחיל מחיפוש אחד ביום.
+*Screens with sample data.*
 
-## התקנה
+## What you need
 
-**1. מוסיפים את התוסף.** ב-Claude פותחים בתפריט הצד את **Customize**, נכנסים ל-**Plugins**, בוחרים **Add marketplace** ומדביקים:
+A paid Claude plan (Pro or higher), because plugins and scheduled tasks aren't available on the free plan. Each run uses your own Claude usage allowance. On Pro, start with one search a day.
 
-</div>
+## Install
+
+**1. Add the plugin.** In Claude, open **Customize**, go to **Plugins**, choose **Add marketplace** and paste:
 
 ```
 https://github.com/asafMatityahu/job-search-kit
 ```
 
-<div dir="rtl">
+Then pick `job-search-kit` from the list and click **Install**.
 
-אחר כך בוחרים ברשימה את `job-search-kit` ולוחצים **Install**.
+**2. Start.** Open a new chat and write:
 
-**2. מתחילים.** פותחים שיחה חדשה וכותבים:
+> Install the job search app for me
 
-> תתקין לי את אפליקציית חיפוש המשרות
+**3. Fill it in.** Claude creates an empty, private app for you, with six short steps: your details, your experience, what you want, search directions, your knowledge bank, and finish. Have a CV file? Attach it to the chat and write "Put this in the app".
 
-**3. ממלאים.** Claude פותח לכם אפליקציה ריקה. יש בה שישה שלבים קצרים: פרטים, ניסיון, מה מחפשים, כיווני חיפוש, מאגר ידע וסיום. יש לכם קורות חיים בקובץ? צרפו אותו לשיחה וכתבו "תכניס את זה לאפליקציה".
+**4. Turn it on.** Go back to the chat and write "I finished". Claude sets up the automatic search and runs the first one.
 
-**4. מפעילים.** חוזרים לשיחה וכותבים "סיימתי". Claude מפעיל את החיפוש האוטומטי ומריץ חיפוש ראשון.
+On a phone, open the app, tap Share, then Add to Home Screen.
 
-בטלפון: פותחים את האפליקציה, לוחצים "שיתוף" ואז "הוסף למסך הבית".
+<details>
+<summary>Other ways to install</summary>
 
-**עובדים ב-Claude Code?** שורה אחת:
-
-</div>
+In Claude Code:
 
 ```
 /plugin install job-search-kit --marketplace asafMatityahu/job-search-kit
 ```
 
-<div dir="rtl">
+Without the Plugins page, write in a new chat: "Download https://github.com/asafMatityahu/job-search-kit and install the app by following the SKILL.md inside it."
 
-**אין דף תוספים בחשבון?** אפשר לכתוב בשיחה חדשה: "תוריד את https://github.com/asafMatityahu/job-search-kit ותתקין לי את האפליקציה לפי הקובץ SKILL.md שבתוכו".
+</details>
 
-## דברים שאפשר לבקש מ-Claude אחר כך
+## Things to ask Claude later
 
-| כותבים | מה קורה |
+| You write | What happens |
 |---|---|
-| תעדכן את חיפוש המשרות שלי | אחרי שהוספתם מילות חיפוש או כיוון |
-| תחפש פעם אחת ביום | משנה את מספר החיפושים |
-| תעצור את חיפוש המשרות | עוצר את הריצות, הנתונים נשארים |
-| תשדרג את אפליקציית המשרות | גרסה חדשה, בלי לאבד נתונים |
+| Update my job search | Needed after you add search terms, a direction or another country |
+| Search once a day | Changes the number of searches |
+| Pause my job search | Stops the runs, keeps your data |
+| Switch the app to Hebrew | Changes the interface language, keeps your data |
+| Upgrade my job search app | Installs a newer version, keeps your data |
 
-## פרטיות
+## How it works
 
-- הפרטים, המשרות וקורות החיים נשמרים באפליקציה פרטית בחשבון שלכם. הם לא מגיעים לריפו הזה ולא למי שכתב אותו.
-- Claude מעבד את הפרטים כדי לחפש ולכתוב, כמו בכל שיחה איתו.
-- אל תשתפו את הקישור לאפליקציה עם הרשאת עריכה: מי שיכול לערוך רואה את הכול.
+| Part | What it does |
+|---|---|
+| App | A private page in your account, with its own database: jobs, statuses, CVs and your knowledge bank |
+| Search task | Reads job sites, checks each posting against your profile, and adds only jobs above your match threshold |
+| CV task | Writes a CV for each new match. Every line must cite an item in your knowledge bank, and the app checks each line and number again in code |
+| Weekly task | Removes postings that were taken down, and keeps your applications |
 
-## מגבלות
+## Privacy
 
-- החיפוש בנוי לאתרים בישראל, והממשק בעברית.
-- לינקדאין ואתרים שדורשים כניסה נבדקים רק דרך מנוע חיפוש, ולכן לא כל משרה תימצא.
-- Claude יכול לטעות. בדקו כל קורות חיים לפני ששולחים.
+- Your details, jobs and CVs stay in a private app in your own account. They never reach this repository or its author.
+- Claude processes your details to search and write, as in any chat with it.
+- Don't share the app with edit access: whoever can edit it can see everything.
 
-## למפתחים
+## Limits
 
-התוסף נמצא ב-`plugins/job-search-kit/skills/job-search`: `app/` הוא הדף, `tasks/` הן תבניות המשימות, ו-`scripts/build_tasks.py` ממלא אותן. בדיקות:
+- In Israel, two large job boards are read directly. Elsewhere, Claude looks for local boards it can read during setup, and covers the rest through a search engine, so some new postings may show up late.
+- LinkedIn and sites that need a sign-in are covered only through a search engine.
+- PDF files support languages written in Latin, Cyrillic, Greek and Hebrew letters. Other languages, such as Arabic or Japanese, get Word files only.
+- Claude can make mistakes. Check every CV before you send it.
 
-</div>
+## Development
+
+The plugin is in `plugins/job-search-kit/skills/job-search`:
+
+- `app/index.he.html` is the source page. `index.en.html` is built from it: edit the source and `i18n/en.json`, then run `python3 i18n/build.py`.
+- `tasks/` holds the scheduled-task templates, and `scripts/build_tasks.py` fills them in.
 
 ```bash
 pip install pytest playwright && playwright install chromium
 python -m pytest -q
 ```
 
-<div dir="rtl">
-
-רכיבים של אחרים: [THIRD_PARTY.md](THIRD_PARTY.md).
-
-</div>
+Third-party components: [THIRD_PARTY.md](THIRD_PARTY.md).

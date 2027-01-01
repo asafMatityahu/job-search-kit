@@ -1,15 +1,16 @@
 /* CV page renderer: turns a CV view model into one A4 page in the green/white v5 style,
-   then fits it to exactly one page. The same page is shown as the preview and drawn into the PDF.
+   then fits it to exactly one page (A4, or US Letter where that is the custom). The same page is shown as the preview and drawn into the PDF.
    One column, real text, standard section names: what applicant tracking systems (ATS) read best. */
 (function () {
   'use strict';
-  const FONT = (w) => `@font-face{font-family:'PlexHe';font-style:normal;font-weight:${w};font-display:block;src:url(fonts/PlexHe-${w}.ttf) format('truetype')}`;
+  const FONT = (w) => `@font-face{font-family:'KitSans';font-style:normal;font-weight:${w};font-display:block;src:url(fonts/KitSans-${w}.ttf) format('truetype')}`;
   const CSS = [400, 500, 600, 700].map(FONT).join('') + `
 .cv-page{--s:1;--g:1;--navy:#102a43;--ink:#243b53;--green:#087a62;--mint:#eff6f3;--rule:#d5dee8;--muted:#52667a;
  box-sizing:border-box;width:210mm;height:297mm;padding:13mm 14mm 11mm;overflow:hidden;background:#fff;color:var(--ink);
- font-family:'PlexHe',Arial,sans-serif;font-size:calc(10pt*var(--s));line-height:1.42;text-align:start;
+ font-family:'KitSans',Arial,sans-serif;font-size:calc(10pt*var(--s));line-height:1.42;text-align:start;
  font-kerning:none;font-feature-settings:"kern" 0,"liga" 0,"clig" 0,"calt" 0;font-variant-ligatures:none;letter-spacing:0;word-spacing:0;
  -webkit-text-size-adjust:none;text-size-adjust:none}
+.cv-page.letter{width:215.9mm;height:279.4mm}
 .cv-page *{box-sizing:border-box;margin:0;padding:0}
 .cv-page a{color:inherit;text-decoration:none}
 .cv-page strong{font-weight:600;color:var(--navy)}
@@ -51,7 +52,7 @@
   function html(m) {
     const rtl = m.lang === 'he';
     const contact = m.contact.map((c) => (c.href ? `<a href="${esc(c.href)}" dir="ltr">${esc(c.text)}</a>` : `<span${/[A-Za-z0-9@]/.test(c.text) && rtl ? ' dir="ltr"' : ''}>${esc(c.text)}</span>`)).join('<span class="cv-sep">|</span>');
-    return `<div class="cv-page" dir="${rtl ? 'rtl' : 'ltr'}" lang="${rtl ? 'he' : 'en'}"><div class="cv-in">
+    return `<div class="cv-page${m.paper === 'letter' ? ' letter' : ''}" dir="${rtl ? 'rtl' : 'ltr'}" lang="${esc(m.lang)}"><div class="cv-in">
 <header class="cv-hd"><div class="cv-name">${esc(m.name)}</div><div class="cv-role">${esc(m.headline)}</div><div class="cv-ct">${contact}</div></header>
 <div class="cv-hl"><ul class="cv-ul">${m.summary.map((s) => li(`<strong>${esc(s.lead)}:</strong> ${inline(s.text)}`)).join('')}</ul>${m.goal ? `<div class="cv-seek"><b>${esc(m.labels.goal)}</b> ${inline(m.goal)}</div>` : ''}</div>
 <section class="cv-sec">${head(m.labels.experience)}
@@ -73,7 +74,7 @@ ${m.education.length ? `<section class="cv-sec">${head(m.labels.education)}<ul c
     document.head.appendChild(st);
   }
   async function fontsReady() {
-    try { await Promise.all([400, 500, 600, 700].map((w) => document.fonts.load(`${w} 12px PlexHe`, 'אA'))); } catch (e) { /* the page still renders with the fallback font */ }
+    try { await Promise.all([400, 500, 600, 700].map((w) => document.fonts.load(`${w} 12px KitSans`, 'אA'))); } catch (e) { /* the page still renders with the fallback font */ }
   }
 
   /* Largest font scale (--s) at which everything fits on the page, then the largest spacing scale (--g)

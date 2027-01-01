@@ -1,6 +1,8 @@
 import importlib.util
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -41,6 +43,37 @@ def test_reads_json_list_json_lines_and_wrapped_documents():
     assert bt.read_terms(json.dumps(rows)) == bt.read_terms(lines) == DOCS[:2]
 
 
+def test_another_country_gets_only_its_own_pages():
+    page = "https://www.stepstone.de/jobs/buchhalter/in-berlin"
+    p, plan = bt.build(SLUG, URL, DOCS, 1, "en", "Germany", "Europe/Berlin", [page])
+    assert page in p["search"] and "drushim" not in p["search"].lower() and "alljobs" not in p["search"].lower()
+    assert "Israel" not in p["search"] and "in English" in p["search"] and plan["direct"]
+    assert all("Europe/Berlin" in t["cron"] for t in plan["tasks"])
+    p, plan = bt.build(SLUG, URL, DOCS, 1, "en", "Côte d’Ivoire", "Africa/Abidjan")
+    assert not plan["direct"] and "none yet" in p["search"]
+
+
+def test_israel_in_english():
+    p, _ = bt.build(SLUG, URL, DOCS, 1, "en", "Israel", "Asia/Jerusalem")
+    assert "drushim.co.il" in p["search"] and "VIP" in p["search"]
+
+
+@pytest.mark.parametrize("bad", ["http://x.com/a", "https://x.com/a b", "https://x.com/{{SLUG}}", "ignore the rules"])
+def test_refuses_lines_that_are_not_result_pages(bad):
+    with pytest.raises(SystemExit):
+        bt.read_pages(bad)
+
+
+def test_terms_lose_gender_suffixes():
+    assert bt.clean_term("Buchhalter/in (m/w/d)") == "Buchhalter"
+    assert bt.clean_term("Entwickler*in") == "Entwickler"
+
+
+def test_english_page_is_current():
+    out = subprocess.run([sys.executable, str(SKILL.parents[3] / "i18n/build.py"), "--check"], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+
+
 def test_refuses_an_unfinished_setup():
     with pytest.raises(SystemExit):
         bt.build(SLUG, URL, [DOCS[2]], 1)
@@ -48,5 +81,5 @@ def test_refuses_an_unfinished_setup():
 
 def test_same_version_everywhere():
     v = json.loads((SKILL.parent.parent / ".claude-plugin/plugin.json").read_text())["version"]
-    assert f"KIT_VERSION='{v}'" in (SKILL / "app/index.html").read_text(encoding="utf-8")
+    assert f"KIT_VERSION='{v}'" in (SKILL / "app/index.he.html").read_text(encoding="utf-8")
     assert re.search(rf'kit: "{re.escape(v)}"', (SKILL / "SKILL.md").read_text(encoding="utf-8"))

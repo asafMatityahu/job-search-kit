@@ -4,6 +4,7 @@
    DOCX: written from the same CV view model as a plain one-column Word file. */
 (function () {
   'use strict';
+  const tagOf = (l) => (l === 'he' ? 'he-IL' : l === 'en' || !l ? 'en-US' : l);
 
   /* ---------- small helpers ---------- */
   const loaded = {};
@@ -15,7 +16,7 @@
     }));
   }
   const fontCache = {};
-  const fontBytes = (base, w) => fontCache[w] || (fontCache[w] = fetch(base + 'fonts/PlexHe-' + w + '.ttf').then((r) => {
+  const fontBytes = (base, w) => fontCache[w] || (fontCache[w] = fetch(base + 'fonts/KitSans-' + w + '.ttf').then((r) => {
     if (!r.ok) { delete fontCache[w]; throw new Error('font ' + w); }
     return r.arrayBuffer();
   }));
@@ -85,7 +86,8 @@
     let page; // set below; font keys are page resources
     const keyOf = (f) => { if (!keys.has(f)) keys.set(f, page.node.newFontDictionary(f.name, f.ref)); return keys.get(f); };
     const A = 1025 / 1000; // font ascent (hhea), the baseline sits this far below the top of each glyph box
-    const W = 595.28, H = 841.89;
+    const letter = pageEl.classList.contains('letter');
+    const W = letter ? 612 : 595.28, H = letter ? 792 : 841.89;
     page = doc.addPage([W, H]);
     const pr = pageEl.getBoundingClientRect();
     const k = W / pr.width;
@@ -198,7 +200,7 @@
     if (meta.keywords && meta.keywords.length) doc.setKeywords(meta.keywords);
     doc.setCreator(meta.author || '');
     doc.setProducer('job tracker');
-    if (meta.lang) doc.setLanguage(meta.lang === 'he' ? 'he-IL' : 'en-US');
+    if (meta.lang) doc.setLanguage(tagOf(meta.lang));
     const bytes = await doc.save();
     return { bytes, runs };
   }
@@ -275,10 +277,10 @@
     for (const s of m.skills) b += para(runs('**' + s.label + ':' + (rtl ? '\u200F' : '') + '** ' + s.items.join(', '), { rtl }), { rtl, after: 30 });
     if (m.education.length) b += head(m.labels.education);
     for (const e of m.education) b += para(runs('**' + e.lead + '**' + e.rest, { rtl }), { rtl, num: true, after: 20 });
-    const sect = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="737" w:right="794" w:bottom="680" w:left="794" w:header="0" w:footer="0" w:gutter="0"/>' + (rtl ? '<w:bidi/>' : '') + '</w:sectPr>';
+    const sect = '<w:sectPr>' + (m.paper === 'letter' ? '<w:pgSz w:w="12240" w:h="15840"/>' : '<w:pgSz w:w="11906" w:h="16838"/>') + '<w:pgMar w:top="737" w:right="794" w:bottom="680" w:left="794" w:header="0" w:footer="0" w:gutter="0"/>' + (rtl ? '<w:bidi/>' : '') + '</w:sectPr>';
     const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${b}${sect}</w:body></w:document>`;
-    const lang = rtl ? 'he-IL' : 'en-US';
+    const lang = tagOf(m.lang);
     const body = Math.max(18, Math.min(22, Math.round(20 * (m.scale || 1)) + 1)); // half-points: 9 to 11 pt
     const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:color w:val="243B53"/><w:sz w:val="${body}"/><w:szCs w:val="${body}"/><w:lang w:val="${lang}" w:eastAsia="en-US" w:bidi="he-IL"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`;

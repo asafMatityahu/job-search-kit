@@ -1,12 +1,12 @@
 {
   "name": "job-search-kit",
   "owner": { "name": "asafMatityahu" },
-  "metadata": { "description": "A personal job-search app for Claude, in Hebrew" },
+  "metadata": { "description": "A personal job-search app for Claude, in English and Hebrew" },
   "plugins": [
     {
       "name": "job-search-kit",
       "source": "./plugins/job-search-kit",
-      "description": "אפליקציה אישית למעקב משרות: חיפוש אוטומטי באתרי משרות בישראל וקורות חיים מותאמים לכל משרה"
+      "description": "A personal job-search assistant: scheduled job discovery in any country, match scoring, a tailored CV for every job, and application tracking. English and Hebrew."
     }
   ]
 }
