@@ -89,6 +89,8 @@ python -m pytest -q
 
 <div dir="rtl">
 
-רכיבים של אחרים: [THIRD_PARTY.md](THIRD_PARTY.md).
+## רישיון
+
+[MIT](LICENSE). לספריות ולפונטים המצורפים יש רישיונות משלהם: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 </div>

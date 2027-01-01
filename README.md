@@ -98,4 +98,6 @@ pip install pytest playwright && playwright install chromium
 python -m pytest -q
 ```
 
-Third-party components: [THIRD_PARTY.md](THIRD_PARTY.md).
+## License
+
+[MIT](LICENSE). The bundled libraries and fonts keep their own licenses: see [THIRD_PARTY.md](THIRD_PARTY.md).
