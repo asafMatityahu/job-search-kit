@@ -1,0 +1,9 @@
+{
+  "name": "job-search-kit",
+  "version": "1.0.0",
+  "description": "אפליקציה אישית למעקב משרות: חיפוש אוטומטי באתרי משרות בישראל וקורות חיים מותאמים לכל משרה",
+  "author": { "name": "asafMatityahu" },
+  "homepage": "https://github.com/asafMatityahu/job-search-kit",
+  "repository": "https://github.com/asafMatityahu/job-search-kit",
+  "keywords": ["jobs", "cv", "hebrew", "israel"]
+}
